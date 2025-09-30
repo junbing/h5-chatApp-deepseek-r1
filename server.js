@@ -17,7 +17,7 @@ app.get('/api/test', (req, res) => {
 // DeepSeek API代理
 app.post('/api/chat', async (req, res) => {
   try {
-    const API_KEY = 'sk-63c95ff2c54f423faaaf30fc49dd6efe'
+    const API_KEY = 'your-dashscope-api-key-here'  // https://bailian.console.aliyun.com/?tab=model#/api-key 在该地址下申请替换成自己的api_key
     const BASE_URL = 'https://dashscope.aliyuncs.com/api/v1/services/aigc/text-generation/generation'
     
     console.log('收到请求:', JSON.stringify(req.body, null, 2))
