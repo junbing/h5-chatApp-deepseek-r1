@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>DeepSeek API调试</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        button { padding: 10px 20px; margin: 5px; background: #007bff; color: white; border: none; border-radius: 3px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .result { margin-top: 10px; padding: 10px; background: #f8f9fa; border-radius: 3px; white-space: pre-wrap; }
+        .error { background: #f8d7da; color: #721c24; }
+        .success { background: #d4edda; color: #155724; }
+    </style>
+    <script type="text/javascript">
+        const API_BASE = `http://${window.location.hostname}:3001`;
+
+        async function testProxy() {
+            const result = document.getElementById('proxyResult');
+            result.textContent = '测试中...';
+            
+            try {
+                const response = await fetch(`${API_BASE}/test`);
+                const data = await response.text();
+                result.textContent = `✅ 代理服务器正常: ${data}`;
+                result.className = 'result success';
+            } catch (error) {
+                result.textContent = `❌ 代理服务器错误: ${error.message}`;
+                result.className = 'result error';
+            }
+        }
+
+        async function testSyncAPI() {
+            const result = document.getElementById('syncResult');
+            result.textContent = '测试中...';
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        messages: [
+                            { role: 'user', content: '你好，请简单介绍一下你自己' }
+                        ]
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                result.textContent = `✅ 同步API响应:\n${JSON.stringify(data, null, 2)}`;
+                result.className = 'result success';
+            } catch (error) {
+                result.textContent = `❌ 同步API错误: ${error.message}`;
+                result.className = 'result error';
+            }
+        }
+
+        async function testStreamAPI() {
+            const result = document.getElementById('streamResult');
+            result.textContent = '测试中...';
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/chat/stream`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        messages: [
+                            { role: 'user', content: '请解释什么是人工智能，并展示你的思考过程' }
+                        ]
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let fullResponse = '';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const chunk = decoder.decode(value);
+                    fullResponse += chunk;
+                    result.textContent = `📡 流式数据:\n${fullResponse}`;
+                }
+
+                result.className = 'result success';
+            } catch (error) {
+                result.textContent = `❌ 流式API错误: ${error.message}`;
+                result.className = 'result error';
+            }
+        }
+
+        function testThinkingExtraction() {
+            const result = document.getElementById('thinkingResult');
+            
+            const testContent = `<think>
+这是一个关于AI的问题。我需要：
+1. 解释AI的基本概念
+2. 提到机器学习
+3. 给出简洁明了的回答
+</think>
+
+人工智能（AI）是指让计算机系统能够执行通常需要人类智能的任务的技术。`;
+
+            const thinkMatch = testContent.match(/<think>(.*?)<\/think>/s);
+            if (thinkMatch) {
+                const thinking = thinkMatch[1].trim();
+                const content = testContent.replace(/<think>.*?<\/think>/s, '').trim();
+                
+                result.textContent = `✅ 思考过程提取成功:
+思考内容: ${thinking}
+回答内容: ${content}`;
+                result.className = 'result success';
+            } else {
+                result.textContent = '❌ 未找到思考过程标签';
+                result.className = 'result error';
+            }
+        }
+    </script>
+</head>
+<body>
+    <div class="container">
+        <h1>DeepSeek API调试工具</h1>
+        
+        <div class="test-section">
+            <h3>1. 测试代理服务器连接</h3>
+            <button onclick="testProxy()">测试代理服务器</button>
+            <div id="proxyResult" class="result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>2. 测试同步API调用</h3>
+            <button onclick="testSyncAPI()">测试同步API</button>
+            <div id="syncResult" class="result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>3. 测试流式API调用</h3>
+            <button onclick="testStreamAPI()">测试流式API</button>
+            <div id="streamResult" class="result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>4. 测试思考过程提取</h3>
+            <button onclick="testThinkingExtraction()">测试思考提取</button>
+            <div id="thinkingResult" class="result"></div>
+        </div>
+    </div>
+
+    
+</body>
+</html>
