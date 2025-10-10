@@ -103,6 +103,29 @@ export const useChatStore = defineStore('chat', () => {
     }
   }
 
+  // 保存聊天到后端数据库
+  async function saveChatToDB(payload: {
+    userContent: string
+    aiContent: string
+    conversationId?: string
+    model?: string
+  }) {
+    try {
+      const apiUrl = `${window.location.protocol}//${window.location.hostname}:3002/api/chat/save`
+      const res = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+      if (!res.ok) {
+        const text = await res.text()
+        console.error('保存聊天失败:', res.status, text)
+      }
+    } catch (e) {
+      console.error('保存聊天异常:', e)
+    }
+  }
+
   async function sendMessage(content: string) {
     if (!content.trim() || isLoading.value) return
 
@@ -484,6 +507,18 @@ export const useChatStore = defineStore('chat', () => {
         isThinking: false
       })
 
+      // 入库：流式完整回复
+      try {
+        await saveChatToDB({
+          userContent: content.trim(),
+          aiContent: fullContent,
+          conversationId: currentConversationId.value || undefined,
+          model: 'deepseek-r1'
+        })
+      } catch (e) {
+        console.error('保存流式聊天失败:', e)
+      }
+
       console.log('流式响应处理完成')
 
     } catch (error: any) {
@@ -541,6 +576,18 @@ export const useChatStore = defineStore('chat', () => {
           isStreaming: false,
           isThinking: false
         })
+
+        // 入库：同步完整回复
+        try {
+          await saveChatToDB({
+            userContent: content.trim(),
+            aiContent: responseContent,
+            conversationId: currentConversationId.value || undefined,
+            model: 'deepseek-r1'
+          })
+        } catch (e) {
+          console.error('保存同步聊天失败:', e)
+        }
 
       } catch (syncError: any) {
         console.error('同步调用也失败:', syncError)
